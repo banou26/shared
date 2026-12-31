@@ -5,7 +5,7 @@ Shared UI tokens, framework-free primitives, and cross-app components for The Or
 ## Packages
 
 - `@banou/ui` (`packages/ui`): Pure Neutral (`--or-*`) light and dark CSS tokens in `px`, per-app accent presets, and framework-free DOM primitives (`openDialog`, `openMenu`, `createToaster`, and `.or-*` CSS controls).
-- `@banou/files` (`packages/files`, planned next): Headless file-browser core separated from its default `.or-files-*` DOM skin.
+- `@banou/files` (`packages/files`): Headless file-browser core (`@banou/files/core`) separated from its default `.or-files-*` DOM skin (`@banou/files/skin` and `@banou/files/styles.css`).
 
 ## Development
 
@@ -20,4 +20,4 @@ For cross-repo iteration before publishing, link a package locally in the consum
 
 ## Publishing
 
-Packages publish to npm under `@banou/*` via GitHub Actions OIDC Trusted Publishing (`publish-ui.yml`). Each package skips publishing while its version is `0.0.0`.
+Packages publish to npm under `@banou/*` via GitHub Actions OIDC Trusted Publishing (`publish-ui.yml`, `publish-files.yml`). Each package skips publishing while its version is `0.0.0`.

@@ -1,0 +1,60 @@
+{
+  "name": "@banou/files",
+  "version": "0.0.0",
+  "description": "Headless file-browser core and default Orange Room DOM skin for Drive, Hitch, and Ripple.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "main": "./build/index.js",
+  "types": "./build/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "import": "./build/index.js"
+    },
+    "./core": {
+      "types": "./build/core.d.ts",
+      "import": "./build/core.js"
+    },
+    "./skin": {
+      "types": "./build/skin.d.ts",
+      "import": "./build/skin.js"
+    },
+    "./styles.css": "./build/styles.css"
+  },
+  "files": [
+    "build",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "vp build && tsc -p tsconfig.build.json && node scripts/copy-css.mjs",
+    "prepack": "pnpm run build",
+    "typecheck": "tsc --noEmit",
+    "lint": "vp check --no-fmt",
+    "test": "vp test run"
+  },
+  "peerDependencies": {
+    "@banou/ui": ">=0.0.0"
+  },
+  "devDependencies": {
+    "@banou/ui": "workspace:*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/banou26/shared.git",
+    "directory": "packages/files"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "file-explorer",
+    "file-browser",
+    "headless",
+    "virtualized",
+    "ui"
+  ]
+}
