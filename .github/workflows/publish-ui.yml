@@ -1,0 +1,222 @@
+# Publishes @banou/ui when packages/ui/package.json moves past 0.0.0.
+#
+# THE FILENAME IS PART OF THE TRUST RELATIONSHIP AND MUST NOT CHANGE. npm trusted publishing binds
+# the package to repository `banou26/shared` PLUS workflow filename `publish-ui.yml`.
+#
+# No token secret is stored anywhere. npm exchanges this job's OIDC identity for a short-lived
+# credential, which is why `id-token: write` is required on the publish job alone.
+name: Publish @banou/ui
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/ui/package.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-ui
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  decide:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      changed: ${{ steps.decide.outputs.changed }}
+      local: ${{ steps.decide.outputs.local }}
+      name: ${{ steps.decide.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Decide whether the version moved
+        id: decide
+        run: |
+          LOCAL=$(node -p "require('./packages/ui/package.json').version")
+          NAME=$(node -p "require('./packages/ui/package.json').name")
+          echo "local=$LOCAL" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+          if [ "$LOCAL" = "0.0.0" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$NAME is at placeholder version 0.0.0; skipping publish."
+            exit 0
+          fi
+
+          set +e
+          PUBLISHED=$(cd "${RUNNER_TEMP:-/tmp}" && npm view "$NAME" version 2>/tmp/view.err)
+          CODE=$?
+          set -e
+
+          if [ "$CODE" -eq 0 ] && [ -n "$PUBLISHED" ]; then
+            :
+          elif grep -q 'E404' /tmp/view.err; then
+            PUBLISHED=""
+            echo "::notice::$NAME is not on the registry; this would be its first publish."
+          else
+            echo "::error::Could not read the published version of $NAME (exit $CODE)."
+            cat /tmp/view.err
+            exit 1
+          fi
+
+          if [ "$LOCAL" = "$PUBLISHED" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$NAME $LOCAL is already published; nothing to do."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::publishing $NAME ${PUBLISHED:-none} -> $LOCAL"
+          fi
+
+  pack:
+    needs: decide
+    if: needs.decide.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Pack (runs prepack build once)
+        id: pack
+        run: |
+          PACK_DIR=$(mktemp -d "${RUNNER_TEMP}/ui-pack.XXXXXX")
+          pnpm --dir packages/ui pack --pack-destination "$PACK_DIR"
+          TGZ=$(ls "$PACK_DIR"/*.tgz | head -1)
+          echo "tgz=$TGZ" >> "$GITHUB_OUTPUT"
+          echo "packed $TGZ"
+
+      - name: Verify tarball before upload
+        env:
+          TGZ: ${{ steps.pack.outputs.tgz }}
+          PKG: ${{ needs.decide.outputs.name }}
+          WANT: ${{ needs.decide.outputs.local }}
+        run: |
+          MANIFEST=$(tar xzOf "$TGZ" package/package.json)
+          NAME=$(printf '%s' "$MANIFEST" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).name")
+          VERSION=$(printf '%s' "$MANIFEST" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version")
+
+          if [ "$NAME" != "$PKG" ]; then
+            echo "::error::packed name is $NAME, expected $PKG"; exit 1
+          fi
+          if [ "$VERSION" != "$WANT" ]; then
+            echo "::error::packed version $VERSION does not match $WANT"; exit 1
+          fi
+          if ! tar tzf "$TGZ" | grep -q '^package/build/'; then
+            echo "::error::tarball contains no build output"; exit 1
+          fi
+          tar tzf "$TGZ" | sort > /tmp/tar-files.txt
+          WANTED=$(printf '%s' "$MANIFEST" | node -e "
+            const m = JSON.parse(require('fs').readFileSync(0, 'utf8'))
+            const paths = (v) => typeof v === 'string' ? [v] : Object.values(v ?? {}).flatMap(paths)
+            const all = [m.main, m.module, m.types, ...paths(m.exports)].filter(Boolean)
+            console.log([...new Set(all.map((p) => p.replace(/^\.\//, '')))].join('\n'))
+          ")
+          while IFS= read -r want; do
+            [ -z "$want" ] && continue
+            if ! grep -qxF "package/$want" /tmp/tar-files.txt; then
+              echo "::error::tarball is missing $want"; exit 1
+            fi
+          done <<< "$WANTED"
+          if grep -q '^package/src/' /tmp/tar-files.txt; then
+            echo "::error::tarball unexpectedly contains src/"; exit 1
+          fi
+          sed 's/^/  /' /tmp/tar-files.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-tarball
+          path: ${{ steps.pack.outputs.tgz }}
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: [decide, pack]
+    if: needs.decide.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # NO `registry-url` on purpose: it pins auth to an empty NODE_AUTH_TOKEN and breaks OIDC.
+      # NO `cache: pnpm` and `package-manager-cache: false`: skipped runs fail post-job cache save.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ui-tarball
+          path: ${{ runner.temp }}/ui-tarball
+
+      - name: Use an npm that supports trusted publishing
+        run: |
+          npm install -g npm@12.2.2
+          echo "npm $(npm --version)"
+
+      - name: Publish
+        run: |
+          TGZ=$(ls "$RUNNER_TEMP"/ui-tarball/*.tgz | head -1)
+          npm publish "$TGZ" --access public
+
+      - name: Confirm version on npm registry
+        env:
+          VERSION: ${{ needs.decide.outputs.local }}
+        run: |
+          URL="https://registry.npmjs.org/@banou%2fui/$VERSION"
+          for attempt in $(seq 1 30); do
+            CODE=$(curl -sS -o /dev/null -w '%{http_code}' "$URL" || echo "000")
+            if [ "$CODE" = "200" ]; then
+              echo "registry serving $URL (attempt $attempt)"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::registry did not serve $URL after 150s"
+          exit 1
+
+      - name: Tag release
+        env:
+          VERSION: ${{ needs.decide.outputs.local }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="ui-v$VERSION"
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          if git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" ls-remote --tags origin "refs/tags/$TAG" | grep -q .; then
+            echo "::notice::tag $TAG already exists"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "$TAG"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" push origin "refs/tags/$TAG"

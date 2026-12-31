@@ -1,0 +1,125 @@
+:root {
+  color-scheme: light dark;
+  --or-bg: light-dark(#f5f5f5, #101010);
+  --or-surface: light-dark(#ffffff, #171717);
+  --or-raised: light-dark(#ececec, #222222);
+  --or-line: light-dark(#e0e0e0, #2c2c2c);
+  --or-line-strong: light-dark(#cccccc, #3d3d3d);
+  --or-text: light-dark(#171717, #f0f0f0);
+  --or-soft: light-dark(#404040, #c7c7c7);
+  --or-muted: light-dark(#5c5c5c, #9a9a9a);
+  --or-accent: light-dark(#171717, #f0f0f0);
+  --or-on-accent: light-dark(#ffffff, #121212);
+  --or-danger: light-dark(#b3261e, #ff8f86);
+  --or-on-danger: light-dark(#ffffff, #1a0b0a);
+  --or-good: light-dark(#166534, #6ee79c);
+  --or-shadow: light-dark(0 10px 28px rgba(0, 0, 0, 0.13), 0 10px 28px rgba(0, 0, 0, 0.50));
+  --or-overlay: light-dark(rgba(17, 17, 17, 0.34), rgba(0, 0, 0, 0.52));
+  --or-switch-off: light-dark(#c8c8c8, #3d3d3d);
+  --or-knob: light-dark(#ffffff, #121212);
+
+  --or-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --or-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --or-text-xs: 11px;
+  --or-text-sm: 12px;
+  --or-text-md: 13px;
+  --or-text-base: 14px;
+  --or-text-lg: 16px;
+  --or-space-1: 4px;
+  --or-space-2: 8px;
+  --or-space-3: 12px;
+  --or-space-4: 16px;
+  --or-space-5: 20px;
+  --or-radius-sm: 6px;
+  --or-radius: 8px;
+  --or-radius-lg: 10px;
+  --or-focus-width: 2px;
+  --or-focus-offset: 2px;
+  --or-z-dialog: 1000;
+  --or-z-menu: 1100;
+  --or-z-toast: 1200;
+}
+
+/* Re-declare light-dark() vars alongside color-scheme so nested theme switches work cleanly. */
+[data-or-theme="light"] {
+  color-scheme: light;
+  --or-bg: #f5f5f5;
+  --or-surface: #ffffff;
+  --or-raised: #ececec;
+  --or-line: #e0e0e0;
+  --or-line-strong: #cccccc;
+  --or-text: #171717;
+  --or-soft: #404040;
+  --or-muted: #5c5c5c;
+  --or-danger: #b3261e;
+  --or-on-danger: #ffffff;
+  --or-good: #166534;
+  --or-shadow: 0 10px 28px rgba(0, 0, 0, 0.13);
+  --or-overlay: rgba(17, 17, 17, 0.34);
+  --or-switch-off: #c8c8c8;
+  --or-knob: #ffffff;
+}
+
+[data-or-theme="dark"] {
+  color-scheme: dark;
+  --or-bg: #101010;
+  --or-surface: #171717;
+  --or-raised: #222222;
+  --or-line: #2c2c2c;
+  --or-line-strong: #3d3d3d;
+  --or-text: #f0f0f0;
+  --or-soft: #c7c7c7;
+  --or-muted: #9a9a9a;
+  --or-danger: #ff8f86;
+  --or-on-danger: #1a0b0a;
+  --or-good: #6ee79c;
+  --or-shadow: 0 10px 28px rgba(0, 0, 0, 0.50);
+  --or-overlay: rgba(0, 0, 0, 0.52);
+  --or-switch-off: #3d3d3d;
+  --or-knob: #121212;
+}
+
+[data-or-app="drive"] {
+  --or-accent: light-dark(#1559bf, #8ab8ff);
+  --or-on-accent: light-dark(#ffffff, #111419);
+}
+
+[data-or-app="hitch"] {
+  --or-accent: light-dark(#a8480f, #f2a066);
+  --or-on-accent: light-dark(#ffffff, #1a120b);
+}
+
+[data-or-app="ripple"] {
+  --or-accent: light-dark(#1f2328, #e4e7eb);
+  --or-on-accent: light-dark(#ffffff, #121212);
+}
+
+[data-or-app="media-player"] {
+  --or-accent: light-dark(#d1244a, #ff5a76);
+  --or-on-accent: light-dark(#ffffff, #180c0f);
+}
+
+[data-or-app="ftube"] {
+  --or-accent: light-dark(#b88200, #ffc21a);
+  --or-on-accent: light-dark(#141414, #171408);
+}
+
+[data-or-app="tally"] {
+  --or-accent: light-dark(#6740ca, #b49afa);
+  --or-on-accent: light-dark(#ffffff, #130e1e);
+}
+
+[data-or-app="magni"] {
+  --or-accent: light-dark(#087046, #8be854);
+  --or-on-accent: light-dark(#ffffff, #0f180b);
+}
+
+[data-or-app="social"] {
+  --or-accent: light-dark(#1f5fa8, #8cb4d8);
+  --or-on-accent: light-dark(#ffffff, #10151b);
+}
+
+[data-or-app="aika"] {
+  --or-accent: light-dark(#b6411d, #ff9269);
+  --or-on-accent: light-dark(#ffffff, #1b100b);
+}
